@@ -3,6 +3,13 @@ import { MAP_SIZE, PORTALS, PORTAL_ENDS, type Portal, type Pt } from "@/lib/port
 
 const MAX_SCALE = 8;
 const HIT = 22;
+const GAME_MAP = {
+  originX: 182.423,
+  originY: 111.896,
+  pixelsPerUnitX: 0.106422,
+  pixelsPerUnitY: 0.106554,
+  max: 16_000,
+} as const;
 const EXPLORE_CUE_MAP_POSITION = {
   x: 182.423 + 0.106422 * 1000,
   y: 111.896 + 0.106554 * 15000,
@@ -141,12 +148,17 @@ export function PortalMap() {
   const [cueMessage, setCueMessage] = useState<number | null>(null);
   const [mapModified, setMapModified] = useState(false);
   const [labelsHidden, setLabelsHidden] = useState(false);
+  const [coordinateMode, setCoordinateMode] = useState(false);
+  const [gameCoordinate, setGameCoordinate] = useState<{ x: number; y: number } | null>(null);
   const viewRef = useRef<View | null>(null);
   const userMoved = useRef(false);
   const animOn = useRef(false);
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const gesture = useRef<Gesture>({ kind: "idle" });
   const hoverRef = useRef<number | null>(null);
+  const coordinatePointer = useRef<number | null>(null);
+  const coordinateModeRef = useRef(false);
+  coordinateModeRef.current = coordinateMode;
   const animTimer = useRef(0);
 
   viewRef.current = view;
@@ -198,6 +210,19 @@ export function PortalMap() {
     };
   }
 
+  function gameCoordinateAt(clientX: number, clientY: number) {
+    const viewport = vpRef.current?.getBoundingClientRect();
+    if (!viewport || clientX < viewport.left || clientX > viewport.right || clientY < viewport.top || clientY > viewport.bottom) return null;
+    const point = clientToMap(clientX, clientY);
+    const maxX = GAME_MAP.originX + GAME_MAP.pixelsPerUnitX * GAME_MAP.max;
+    const maxY = GAME_MAP.originY + GAME_MAP.pixelsPerUnitY * GAME_MAP.max;
+    if (point.x < GAME_MAP.originX || point.x > maxX || point.y < GAME_MAP.originY || point.y > maxY) return null;
+    return {
+      x: Math.min(GAME_MAP.max, Math.max(0, Math.round((point.x - GAME_MAP.originX) / GAME_MAP.pixelsPerUnitX))),
+      y: Math.min(GAME_MAP.max, Math.max(0, Math.round((point.y - GAME_MAP.originY) / GAME_MAP.pixelsPerUnitY))),
+    };
+  }
+
   function pick(clientX: number, clientY: number, maxDist: number) {
     if (labelsHidden) return null;
     const p = clientToMap(clientX, clientY);
@@ -241,6 +266,7 @@ export function PortalMap() {
     if (!el) return;
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
+      if (coordinateModeRef.current) return;
       let dy = e.deltaY;
       if (e.deltaMode === 1) dy *= 16;
       if (e.deltaMode === 2) dy *= 400;
@@ -281,6 +307,14 @@ export function PortalMap() {
 
   function onPointerDown(e: ReactPointerEvent<HTMLDivElement>) {
     if (e.button !== 0 && e.pointerType === "mouse") return;
+    if (coordinateMode && e.pointerType !== "mouse") {
+      e.currentTarget.setPointerCapture(e.pointerId);
+      if (coordinatePointer.current == null) {
+        coordinatePointer.current = e.pointerId;
+        setGameCoordinate(gameCoordinateAt(e.clientX, e.clientY));
+      }
+      return;
+    }
     e.currentTarget.setPointerCapture(e.pointerId);
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pointers.current.size >= 2) {
@@ -314,6 +348,11 @@ export function PortalMap() {
   }
 
   function onPointerMove(e: ReactPointerEvent<HTMLDivElement>) {
+    if (e.pointerType === "mouse") setGameCoordinate(gameCoordinateAt(e.clientX, e.clientY));
+    if (coordinateMode && e.pointerType !== "mouse") {
+      if (coordinatePointer.current === e.pointerId) setGameCoordinate(gameCoordinateAt(e.clientX, e.clientY));
+      return;
+    }
     if (!pointers.current.has(e.pointerId)) {
       if (e.pointerType === "mouse" && e.buttons === 0 && viewRef.current) {
         setHover(pick(e.clientX, e.clientY, HIT)?.id ?? null);
@@ -367,6 +406,13 @@ export function PortalMap() {
   }
 
   function finishPointer(e: ReactPointerEvent<HTMLDivElement>) {
+    if (coordinateMode && e.pointerType !== "mouse") {
+      if (coordinatePointer.current === e.pointerId) {
+        coordinatePointer.current = null;
+        setGameCoordinate(null);
+      }
+      return;
+    }
     const g = gesture.current;
     pointers.current.delete(e.pointerId);
     if (g.kind === "pan" && g.id === e.pointerId && !g.moved) {
@@ -422,8 +468,9 @@ export function PortalMap() {
         onPointerMove={onPointerMove}
         onPointerUp={finishPointer}
         onPointerCancel={finishPointer}
-        onPointerLeave={() => {
+        onPointerLeave={(e) => {
           if (pointers.current.size === 0) setHover(null);
+          if (e.pointerType === "mouse") setGameCoordinate(null);
         }}
       >
         <div
@@ -470,6 +517,29 @@ export function PortalMap() {
             {active && !labelsHidden ? <Warp portal={active} scale={s} /> : null}
           </svg>
         </div>
+        <button
+          type="button"
+          className="coordinate-mode-toggle"
+          aria-pressed={coordinateMode}
+          onPointerDown={(e) => e.stopPropagation()}
+          onPointerMove={(e) => e.stopPropagation()}
+          onClick={() => {
+            const next = !coordinateMode;
+            setCoordinateMode(next);
+            setGameCoordinate(null);
+            coordinatePointer.current = null;
+            pointers.current.clear();
+            gesture.current = { kind: "idle" };
+            setPanning(false);
+          }}
+        >
+          {coordinateMode ? "座標取得中" : "座標を取得"}
+        </button>
+        {gameCoordinate ? (
+          <output className="game-coordinate" aria-label="ゲーム内座標">
+            X:{String(gameCoordinate.x).padStart(5, "0")},Y:{String(gameCoordinate.y).padStart(5, "0")}
+          </output>
+        ) : null}
         <button
           type="button"
           className="map-label-toggle"
