@@ -15,8 +15,8 @@ const EXPLORE_CUE_MAP_POSITION = {
   y: 111.896 + 0.106554 * 15000,
 };
 const DESKTOP_EXPLORE_CUE_MAP_POSITION = {
-  x: 182.423 + 0.106422 * 400,
-  y: 111.896 + 0.106554 * 14450,
+  x: 182.423 + 0.106422 * 1500,
+  y: 111.896 + 0.106554 * 14500,
 };
 const LABEL_TOGGLE_MAP_POSITION = {
   x: 182.423 + 0.106422 * 15000,
@@ -136,6 +136,19 @@ function bubbleOffset(portal: Pt, other: Pt) {
 }
 
 const byId = new Map(PORTALS.map((p) => [p.id, p]));
+
+function coordinateValue(value: number) {
+  const text = String(value).padStart(5, "0");
+  const leadingZeroCount = Math.min(text.match(/^0*/)?.[0].length ?? 0, 4);
+  return (
+    <span className="game-coordinate__value">
+      <span className="game-coordinate__leading-zero" aria-hidden="true">
+        {text.slice(0, leadingZeroCount)}
+      </span>
+      {text.slice(leadingZeroCount)}
+    </span>
+  );
+}
 
 export function PortalMap() {
   const vpRef = useRef<HTMLDivElement>(null);
@@ -536,8 +549,11 @@ export function PortalMap() {
           {coordinateMode ? "座標取得中" : "座標を取得"}
         </button>
         {gameCoordinate ? (
-          <output className="game-coordinate" aria-label="ゲーム内座標">
-            X:{String(gameCoordinate.x).padStart(5, "0")},Y:{String(gameCoordinate.y).padStart(5, "0")}
+          <output
+            className="game-coordinate"
+            aria-label={`X:${String(gameCoordinate.x).padStart(5, "0")},Y:${String(gameCoordinate.y).padStart(5, "0")}`}
+          >
+            X:{coordinateValue(gameCoordinate.x)},Y:{coordinateValue(gameCoordinate.y)}
           </output>
         ) : null}
         <button
