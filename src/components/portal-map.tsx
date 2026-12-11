@@ -284,7 +284,7 @@ export function PortalMap() {
     let nextMessageTimer = 0;
     const scheduleRandomMessage = (delay: number) => {
       nextMessageTimer = window.setTimeout(() => {
-        setCueMessage(1 + Math.floor(Math.random() * 4));
+        setCueMessage(1 + Math.floor(Math.random() * 3));
         visibleTimer = window.setTimeout(() => {
           setCueMessage(null);
           scheduleRandomMessage(15_000);
@@ -418,7 +418,7 @@ export function PortalMap() {
     if (g.kind === "pan" && g.id === e.pointerId && !g.moved) {
       const v = viewRef.current;
       const hit = v ? pick(e.clientX, e.clientY, HIT) : null;
-      if (hit) {
+      if (e.pointerType === "touch" && hit) {
         setPinnedId((cur) => (cur === hit.id ? null : hit.id));
       } else {
         setPinnedId(null);
@@ -604,7 +604,6 @@ export function PortalMap() {
               <span data-active={cueMessage === 1}>ドラッグで移動</span>
               <span data-active={cueMessage === 2}>スクロール / ピンチで拡大</span>
               <span data-active={cueMessage === 3}>ポータルをタップ / ホバー</span>
-              <span data-active={cueMessage === 4}><span className="guide-color--pink">ピンク</span>：町、<span className="guide-color--green">緑</span>：ダンジョン</span>
             </span>
           </aside>
         ) : null}
