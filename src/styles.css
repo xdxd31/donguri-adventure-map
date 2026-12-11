@@ -235,8 +235,8 @@
     left: var(--explore-cue-desktop-left, 50%);
     top: var(--explore-cue-desktop-top, 50%);
     display: block;
-    width: calc(124px * var(--explore-cue-scale, 1));
-    height: calc(124px * var(--explore-cue-scale, 1));
+    width: calc(74.4px * var(--explore-cue-scale, 1));
+    height: calc(74.4px * var(--explore-cue-scale, 1));
     padding: 0;
     border: 0;
     border-radius: 0;
@@ -251,7 +251,7 @@
     z-index: 2;
     top: 38%;
     left: 88%;
-    display: block;
+    display: none;
     width: 210px;
     min-height: 30px;
     font-size: 11px;
@@ -334,6 +334,8 @@
     flex: 1 1 0;
     min-width: 0;
     gap: 3px;
+    justify-items: center;
+    text-align: center;
   }
 
   .explore-cue[data-map-modified="true"] {
