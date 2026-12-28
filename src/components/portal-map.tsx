@@ -297,7 +297,8 @@ export function PortalMap() {
     let nextMessageTimer = 0;
     const scheduleRandomMessage = (delay: number) => {
       nextMessageTimer = window.setTimeout(() => {
-        setCueMessage(1 + Math.floor(Math.random() * 3));
+        const mobile = window.matchMedia("(max-width: 767px), (hover: none) and (pointer: coarse)").matches;
+        setCueMessage(mobile ? 2 + Math.floor(Math.random() * 2) : 1 + Math.floor(Math.random() * 3));
         visibleTimer = window.setTimeout(() => {
           setCueMessage(null);
           scheduleRandomMessage(15_000);
@@ -561,7 +562,7 @@ export function PortalMap() {
           className="map-label-toggle"
           role="switch"
           aria-checked={labelsHidden}
-          aria-label="マップのラベル無し"
+          aria-label="ラベル無し"
           data-on={labelsHidden}
           data-map-modified={mapModified || panning}
           style={
@@ -581,7 +582,7 @@ export function PortalMap() {
             setHover(null);
           }}
         >
-          <span>マップのラベル無し</span>
+          <span>ラベル無し</span>
           <span className="map-label-toggle__track" aria-hidden="true">
             <span className="map-label-toggle__thumb" />
           </span>
@@ -617,9 +618,11 @@ export function PortalMap() {
             />
             <span className="explore-cue__copy">
               <strong data-active={cueMessage === 0}>マップを探索</strong>
-              <span data-active={cueMessage === 1}>ドラッグで移動</span>
-              <span data-active={cueMessage === 2}>スクロール / ピンチで拡大</span>
-              <span data-active={cueMessage === 3}>ポータルをタップ / ホバー</span>
+              <span className="guide-desktop-only" data-active={cueMessage === 1}>ドラッグで移動</span>
+              <span className="guide-desktop-only" data-active={cueMessage === 2}>スクロール / ピンチで拡大</span>
+              <span className="guide-mobile-only" data-active={cueMessage === 2}>ピンチで拡大</span>
+              <span className="guide-desktop-only" data-active={cueMessage === 3}>ポータルをタップ / ホバー</span>
+              <span className="guide-mobile-only" data-active={cueMessage === 3}>ポータルをタップ</span>
             </span>
           </aside>
         ) : null}
