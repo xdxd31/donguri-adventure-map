@@ -322,7 +322,18 @@
   }
 }
 
+.guide-mobile-only {
+  display: none;
+}
+
 @media (max-width: 767px), (hover: none) and (pointer: coarse) {
+  .guide-desktop-only {
+    display: none;
+  }
+
+  .guide-mobile-only {
+    display: block;
+  }
   .coordinate-mode-toggle {
     display: block;
   }
